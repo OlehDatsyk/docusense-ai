@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block page_title %}Extract{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <h3>Extract fields, entities &amp; tables</h3>
+  <p class="muted">Select a document to view its deterministic extraction results, or re-run extraction after an update.</p>
+  <div class="form-row" style="max-width:420px;">
+    <label for="doc-select">Document</label>
+    <select id="doc-select" onchange="loadExtraction()">
+      <option value="">Select a document...</option>
+      {% for d in documents %}<option value="{{ d.id }}">{{ d.original_filename }} ({{ d.status }})</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn" id="reextract-btn" onclick="reExtract()" disabled>🔁 Re-run Extraction</button>
+</div>
+
+<div id="extract-result"></div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadExtraction() {
+  const id = document.getElementById("doc-select").value;
+  const container = document.getElementById("extract-result");
+  document.getElementById("reextract-btn").disabled = !id;
+  if (!id) { container.innerHTML = ""; return; }
+  container.innerHTML = `<div class="panel"><div class="spinner"></div> Loading...</div>`;
+  try {
+    const doc = await api(`/api/documents/${id}`);
+    render(doc);
+  } catch (err) { toast(err.message, "error"); }
+}
+
+function render(doc) {
+  const container = document.getElementById("extract-result");
+  const fieldRows = (doc.fields.regex || []).map(f => `
+    <tr><td>${escapeHtml(f.field_name)}</td>
+        <td>${f.field_value !== null && f.field_value !== undefined ? escapeHtml(f.field_value) : '<span class="muted">unavailable</span>'}</td>
+        <td><span class="confidence-tag ${confidenceClass(f.confidence)}">${f.confidence || 'n/a'}</span></td></tr>`).join("");
+
+  const entityBlocks = Object.entries(doc.entities || {}).map(([type, values]) => {
+    if (!values.length) return "";
+    return `<div class="data-box mb-1"><h4>${escapeHtml(type.replace(/_/g," "))}</h4><div class="pill-list">${values.map(v => `<span class="pill">${escapeHtml(v.value)}</span>`).join("")}</div></div>`;
+  }).join("");
+
+  const tables = (doc.tables || []).map(t => `
+    <div class="panel">
+      <div class="flex-between"><h4>Table ${t.table_number} - ${t.rows} rows x ${t.columns} columns</h4>
+      <a class="btn btn-sm" href="/api/documents/${doc.id}/tables/${t.table_number}/csv">Export CSV</a></div>
+      <p class="muted">Method: ${t.extraction_method}</p>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr>${t.headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+        <tbody>${t.data.slice(0,20).map(row => `<tr>${row.map(c => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody>
+      </table></div>
+    </div>`).join("") || `<div class="panel empty-state"><div class="empty-icon">📋</div>No table could be reliably extracted from this document.</div>`;
+
+  container.innerHTML = `
+    <div class="panel">
+      <h3>Document-type Fields - ${escapeHtml(doc.document_type_label)}</h3>
+      ${fieldRows ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Field</th><th>Value (Raw Extraction)</th><th>Confidence</th></tr></thead><tbody>${fieldRows}</tbody></table></div>`
+                  : `<div class="empty-state">No document-type-specific fields are defined for "${escapeHtml(doc.document_type_label)}".</div>`}
+    </div>
+    <div class="panel"><h3>Entities</h3>${entityBlocks || '<div class="empty-state">No entities detected.</div>'}</div>
+    <h3 class="section-title">Tables</h3>
+    ${tables}
+  `;
+}
+
+async function reExtract() {
+  const id = document.getElementById("doc-select").value;
+  if (!id) return;
+  const btn = document.getElementById("reextract-btn");
+  btn.disabled = true; btn.textContent = "Re-running...";
+  try {
+    const doc = await api(`/api/documents/${id}/extract`, { method: "POST" });
+    render(doc);
+    toast("Extraction re-run complete.", "success");
+  } catch (err) { toast(err.message, "error"); }
+  btn.disabled = false; btn.textContent = "🔁 Re-run Extraction";
+}
+</script>
+{% endblock %}

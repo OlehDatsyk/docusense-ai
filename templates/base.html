@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}{{ app_name }}{% endblock %} · {{ app_name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📄</text></svg>">
+{% block head %}{% endblock %}
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">DS</div>
+      <div class="brand-text">
+        <div class="brand-name">{{ app_name }}</div>
+        <div class="brand-sub">Document Intelligence</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a class="nav-link {{ 'active' if active_nav == 'dashboard' }}" href="/"><span class="nav-icon">📊</span> Dashboard</a>
+      <a class="nav-link {{ 'active' if active_nav == 'documents' }}" href="/documents"><span class="nav-icon">🗂️</span> Documents</a>
+      <a class="nav-link {{ 'active' if active_nav == 'upload' }}" href="/upload"><span class="nav-icon">⬆️</span> Upload</a>
+      <a class="nav-link {{ 'active' if active_nav == 'extract' }}" href="/extract"><span class="nav-icon">🧩</span> Extract</a>
+      <a class="nav-link {{ 'active' if active_nav == 'compare' }}" href="/compare"><span class="nav-icon">🔀</span> Compare</a>
+      <a class="nav-link {{ 'active' if active_nav == 'qa' }}" href="/qa"><span class="nav-icon">💬</span> Document Q&amp;A</a>
+      <a class="nav-link {{ 'active' if active_nav == 'reports' }}" href="/reports"><span class="nav-icon">📑</span> Reports</a>
+      <div class="nav-section-label">Configuration</div>
+      <a class="nav-link {{ 'active' if active_nav == 'providers' }}" href="/providers"><span class="nav-icon">🤖</span> AI Providers</a>
+      <a class="nav-link {{ 'active' if active_nav == 'settings' }}" href="/settings"><span class="nav-icon">⚙️</span> Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      DocuSense AI v1.0<br>Built by {{ author }}
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="flex-gap">
+        <button class="btn btn-icon menu-toggle" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+        <h1>{% block page_title %}{{ app_subtitle }}{% endblock %}</h1>
+      </div>
+      <div class="topbar-actions">
+        {% block topbar_actions %}{% endblock %}
+        <button class="theme-toggle" id="theme-toggle-btn" onclick="toggleTheme()" title="Toggle light/dark mode">🌙</button>
+      </div>
+    </div>
+    <div class="content">
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+<div id="toast-region"></div>
+<script src="{{ url_for('static', path='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

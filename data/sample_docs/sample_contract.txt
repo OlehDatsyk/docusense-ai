@@ -1,0 +1,28 @@
+SHORT SERVICES AGREEMENT (DEMO / FICTIONAL)
+
+This Agreement is made Between Fictional Consulting Partners Ltd ("the Provider")
+and Sample Manufacturing Co ("the Client").
+
+Effective Date: 01/09/2026
+Expiry Date: 31/08/2027
+
+Whereas the Provider agrees to deliver quarterly supply-chain audits, and the
+Client agrees to provide reasonable access to relevant records, the parties
+hereby agree as follows.
+
+Obligations: The Provider shall deliver a written report within 10 business
+days following each quarterly audit. The Client shall provide requested
+documentation within 5 business days of any request.
+
+Payment Terms: The Client shall pay £4,500 per quarter, invoiced in advance,
+payable within 30 days of the invoice date.
+
+Termination: Either party may terminate this Agreement with 60 days' written
+notice. The Provider may terminate immediately for non-payment exceeding 45 days.
+
+Governing Law: This Agreement is governed by the laws of England and Wales.
+
+Signature: ____________________ (Provider)
+Signature: ____________________ (Client)
+
+This is a fictional sample document created for demonstration purposes only.

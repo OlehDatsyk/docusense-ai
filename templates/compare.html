@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block page_title %}Compare Documents{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <h3>Compare Versions</h3>
+  <p class="muted">Useful for Policy v1 vs v2, Contract Draft A vs Draft B, Report 2025 vs 2026. Documents must be fully processed first.</p>
+  <div class="form-grid">
+    <div class="form-row">
+      <label>Document A</label>
+      <select id="doc-a">
+        <option value="">Select document A...</option>
+        {% for d in documents %}<option value="{{ d.id }}">{{ d.original_filename }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-row">
+      <label>Document B</label>
+      <select id="doc-b">
+        <option value="">Select document B...</option>
+        {% for d in documents %}<option value="{{ d.id }}">{{ d.original_filename }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-row">
+      <label>AI Provider</label>
+      <select id="cmp-provider"><option value="automatic">Automatic</option><option value="openai">OpenAI</option><option value="anthropic">Claude</option><option value="gemini">Gemini</option></select>
+    </div>
+  </div>
+  <button class="btn btn-primary" onclick="runCompare()">🔀 Compare Documents</button>
+</div>
+
+<div id="compare-result"></div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+async function runCompare() {
+  const a = document.getElementById("doc-a").value;
+  const b = document.getElementById("doc-b").value;
+  const provider = document.getElementById("cmp-provider").value;
+  if (!a || !b) { toast("Select both documents.", "error"); return; }
+  if (a === b) { toast("Please select two different documents.", "error"); return; }
+
+  const container = document.getElementById("compare-result");
+  container.innerHTML = `<div class="panel"><span class="spinner"></span> Comparing documents...</div>`;
+
+  try {
+    const r = await api("/api/compare", { method: "POST", body: { document_a_id: a, document_b_id: b, provider } });
+    renderComparison(r);
+  } catch (err) {
+    container.innerHTML = "";
+    toast(err.message, "error");
+  }
+}
+
+function listBlock(title, items, cls) {
+  if (!items || !items.length) return `<div class="panel"><h4>${title}</h4><p class="muted">None detected.</p></div>`;
+  return `<div class="panel"><h4>${title}</h4>${items.map(i => `<div class="${cls || 'data-box'} mb-1" style="padding:.5rem .7rem;">${escapeHtml(i)}</div>`).join("")}</div>`;
+}
+
+function renderComparison(r) {
+  const container = document.getElementById("compare-result");
+  const pct = Math.round((r.similarity_score || 0) * 100);
+  container.innerHTML = `
+    <div class="panel">
+      <div class="flex-between">
+        <div><strong>${escapeHtml(r.document_a.original_filename)}</strong> <span class="muted">vs</span> <strong>${escapeHtml(r.document_b.original_filename)}</strong></div>
+        <span class="badge badge-neutral">${pct}% similar (text-level)</span>
+      </div>
+      <p class="hint mt-1">${r.ai_success ? "AI comparison: " + escapeHtml(r.ai_message || "") : "⚠️ " + escapeHtml(r.ai_message || "AI comparison unavailable - showing deterministic text diff only.")}</p>
+      ${r.summary_of_changes ? `<p class="mt-1">${escapeHtml(r.summary_of_changes)}</p>` : ""}
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;">
+      ${listBlock("Similarities", r.similarities)}
+      ${listBlock("Differences", r.differences)}
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;">
+      ${listBlock("Added Sections (in B)", r.added_sections)}
+      ${listBlock("Removed Sections (only in A)", r.removed_sections)}
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;">
+      ${listBlock("Changed Dates", r.changed_dates)}
+      ${listBlock("Changed Financial Values", r.changed_financial_values)}
+    </div>
+    ${listBlock("Changed Obligations", r.changed_obligations)}
+  `;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block page_title %}Documents{% endblock %}
+{% block topbar_actions %}<a href="/upload" class="btn btn-primary">⬆️ Upload</a>{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <div class="flex-gap mb-1">
+    <input type="search" id="search-input" placeholder="Search by filename..." style="max-width:280px;">
+    <select id="type-filter" style="max-width:200px;">
+      <option value="">All types</option>
+      {% for t in document_types %}<option value="{{ t }}">{{ doc_type_label(t) }}</option>{% endfor %}
+    </select>
+    <select id="status-filter" style="max-width:180px;">
+      <option value="">All statuses</option>
+      <option value="completed">Completed</option>
+      <option value="failed">Failed</option>
+      <option value="analyzing">Analyzing</option>
+      <option value="extracting">Extracting</option>
+      <option value="uploaded">Uploaded</option>
+    </select>
+    <button class="btn" onclick="loadDocuments()">Filter</button>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table" id="docs-table">
+      <thead><tr>
+        <th>Filename</th><th>Type</th><th>Uploaded</th><th>Status</th><th>Provider</th><th>Pages</th><th style="text-align:right;">Actions</th>
+      </tr></thead>
+      <tbody id="docs-tbody">
+        {% for d in documents %}
+        <tr data-id="{{ d.id }}">
+          <td><a href="/documents/{{ d.id }}">{{ d.original_filename }}</a></td>
+          <td>{{ d.document_type_label }}</td>
+          <td>{{ d.created_at[:10] if d.created_at else '' }}</td>
+          <td><span class="badge badge-{{ 'success' if d.status=='completed' else ('danger' if d.status=='failed' else 'info') }}">{{ d.status }}</span></td>
+          <td>{{ d.ai_provider_used or '-' }}{% if d.fallback_used %} <span class="badge badge-warning">fallback</span>{% endif %}</td>
+          <td>{{ d.page_count }}</td>
+          <td style="text-align:right;">
+            <button class="btn btn-sm" onclick="renamePrompt('{{ d.id }}', '{{ d.original_filename|e }}')">Rename</button>
+            <button class="btn btn-sm" onclick="reanalyze('{{ d.id }}')">Re-analyze</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteDoc('{{ d.id }}')">Delete</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if not documents %}
+  <div class="empty-state"><div class="empty-icon">🗂️</div>No documents yet. <a href="/upload">Upload your first document -></a></div>
+  {% endif %}
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+function rowHtml(d) {
+  return `<tr data-id="${d.id}">
+    <td><a href="/documents/${d.id}">${escapeHtml(d.original_filename)}</a></td>
+    <td>${escapeHtml(d.document_type_label)}</td>
+    <td>${(d.created_at || "").slice(0,10)}</td>
+    <td><span class="badge badge-${d.status==='completed'?'success':(d.status==='failed'?'danger':'info')}">${d.status}</span></td>
+    <td>${d.ai_provider_used || "-"} ${d.fallback_used ? '<span class="badge badge-warning">fallback</span>' : ''}</td>
+    <td>${d.page_count}</td>
+    <td style="text-align:right;">
+      <button class="btn btn-sm" onclick="renamePrompt('${d.id}', '${escapeHtml(d.original_filename)}')">Rename</button>
+      <button class="btn btn-sm" onclick="reanalyze('${d.id}')">Re-analyze</button>
+      <button class="btn btn-sm btn-danger" onclick="deleteDoc('${d.id}')">Delete</button>
+    </td>
+  </tr>`;
+}
+
+async function loadDocuments() {
+  const q = document.getElementById("search-input").value;
+  const type = document.getElementById("type-filter").value;
+  const status = document.getElementById("status-filter").value;
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (type) params.set("document_type", type);
+  if (status) params.set("status", status);
+  try {
+    const data = await api(`/api/documents?${params.toString()}`);
+    const tbody = document.getElementById("docs-tbody");
+    tbody.innerHTML = data.documents.length ? data.documents.map(rowHtml).join("") : "";
+    if (!data.documents.length) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">No documents match your filters.</div></td></tr>`;
+    }
+  } catch (err) { toast(err.message, "error"); }
+}
+
+document.getElementById("search-input").addEventListener("keydown", (e) => { if (e.key === "Enter") loadDocuments(); });
+
+async function renamePrompt(id, current) {
+  const name = prompt("Rename document:", current);
+  if (!name || name === current) return;
+  try {
+    await api(`/api/documents/${id}`, { method: "PATCH", body: { filename: name } });
+    toast("Document renamed.", "success");
+    loadDocuments();
+  } catch (err) { toast(err.message, "error"); }
+}
+
+async function reanalyze(id) {
+  toast("Re-analysis started...", "info");
+  try {
+    const result = await api(`/api/documents/${id}/analyze`, { method: "POST", body: { provider: "automatic" } });
+    toast(result.message || (result.success ? "Re-analysis complete." : "Re-analysis failed."), result.success ? "success" : "error");
+  } catch (err) { toast(err.message, "error"); }
+}
+
+async function deleteDoc(id) {
+  if (!confirm("Delete this document permanently? This cannot be undone.")) return;
+  try {
+    await api(`/api/documents/${id}`, { method: "DELETE" });
+    document.querySelector(`tr[data-id="${id}"]`)?.remove();
+    toast("Document deleted.", "success");
+  } catch (err) { toast(err.message, "error"); }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,31 @@
+FICTIONAL REMOTE WORK POLICY (DEMO) - Version 2.0
+
+Policy Number: POL-HR-014
+Effective Date: 01/06/2026
+
+1. Purpose
+This policy outlines expectations for employees working remotely at
+Fictional Example Corp.
+
+2. Eligibility
+Employees who have completed their probationary period may request
+remote work arrangements, subject to manager approval. New hires may
+now request remote work after 30 days instead of after probation.
+
+3. Equipment
+The company will provide a laptop and two monitors. Additional equipment
+requests are reviewed on a case-by-case basis.
+
+4. Working Hours
+Employees are expected to be available during core hours of 09:00-17:00
+local time, Monday to Friday.
+
+5. Data Security
+Employees must use company-issued VPN software when accessing internal
+systems and must not store confidential documents on personal devices.
+Multi-factor authentication is now mandatory for all remote logins.
+
+6. Review
+This policy will be reviewed every six months by the People team.
+
+This is a fictional sample document created for demonstration purposes only.

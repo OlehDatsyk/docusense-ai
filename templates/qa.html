@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block page_title %}Document Q&A{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <h3>Ask a question about a document</h3>
+  <p class="muted">Answers are grounded strictly in the document's extracted content. If the answer isn't in the document, DocuSense will say so rather than guess.</p>
+  <div class="form-grid">
+    <div class="form-row">
+      <label>Document</label>
+      <select id="qa-doc">
+        <option value="">Select a document...</option>
+        {% for d in documents %}<option value="{{ d.id }}">{{ d.original_filename }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-row">
+      <label>AI Provider</label>
+      <select id="qa-provider"><option value="automatic">Automatic</option><option value="openai">OpenAI</option><option value="anthropic">Claude</option><option value="gemini">Gemini</option></select>
+    </div>
+  </div>
+  <div class="form-row">
+    <label>Your question</label>
+    <textarea id="qa-question" placeholder="e.g. When is payment due? Who are the parties in this contract?"></textarea>
+  </div>
+  <button class="btn btn-primary" onclick="askQuestion()">💬 Ask</button>
+</div>
+
+<div id="qa-thread"></div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+async function askQuestion() {
+  const docId = document.getElementById("qa-doc").value;
+  const provider = document.getElementById("qa-provider").value;
+  const question = document.getElementById("qa-question").value.trim();
+  if (!docId) { toast("Select a document first.", "error"); return; }
+  if (question.length < 2) { toast("Enter a question.", "error"); return; }
+
+  const thread = document.getElementById("qa-thread");
+  const pending = document.createElement("div");
+  pending.className = "panel";
+  pending.innerHTML = `<strong>Q:</strong> ${escapeHtml(question)}<br><span class="spinner"></span> Thinking...`;
+  thread.prepend(pending);
+
+  try {
+    const r = await api(`/api/documents/${docId}/question`, { method: "POST", body: { question, provider } });
+    if (!r.success) {
+      pending.innerHTML = `<strong>Q:</strong> ${escapeHtml(question)}<br><span class="muted">⚠️ ${escapeHtml(r.message || "Could not get an answer.")}</span>`;
+      return;
+    }
+    pending.innerHTML = `
+      <strong>Q:</strong> ${escapeHtml(question)}<br>
+      <strong>A:</strong> ${escapeHtml(r.answer)}
+      <div class="mt-1"><span class="confidence-tag ${confidenceClass(r.confidence)}">${r.confidence}</span>
+      ${r.provider_used ? `<span class="badge badge-neutral">${r.provider_used}</span>` : ""}
+      ${r.fallback_used ? `<span class="badge badge-warning">fallback used</span>` : ""}</div>
+      ${r.supporting_excerpt ? `<div class="data-box mt-1"><h4>Supporting excerpt</h4>"${escapeHtml(r.supporting_excerpt)}"</div>` : ""}
+    `;
+    document.getElementById("qa-question").value = "";
+  } catch (err) {
+    pending.innerHTML = `<strong>Q:</strong> ${escapeHtml(question)}<br><span class="muted">⚠️ ${escapeHtml(err.message)}</span>`;
+  }
+}
+</script>
+{% endblock %}

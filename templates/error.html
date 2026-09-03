@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block page_title %}Error{% endblock %}
+{% block content %}
+<div class="panel empty-state">
+  <div class="empty-icon">⚠️</div>
+  <h2>Something went wrong</h2>
+  <p class="muted">{{ message }}</p>
+  <a class="btn btn-primary mt-1" href="/">Back to Dashboard</a>
+</div>
+{% endblock %}

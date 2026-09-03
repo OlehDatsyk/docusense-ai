@@ -1,0 +1,11 @@
+{
+  "document_type": "demo",
+  "company": "Fictional Example Corp",
+  "reporting_period": "Q2 2026",
+  "metrics": {
+    "revenue_gbp": 128400,
+    "expenses_gbp": 94200,
+    "headcount": 37
+  },
+  "notes": "This is a fictional sample JSON document for demonstration purposes only."
+}

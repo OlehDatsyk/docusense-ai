@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block page_title %}AI Providers{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <h3>Fallback chain (Automatic mode)</h3>
+  <div class="pill-list">
+    {% for p in fallback_chain %}<span class="pill">{{ loop.index }}. {{ p|capitalize }}</span>{% if not loop.last %}<span class="muted">-></span>{% endif %}{% endfor %}
+  </div>
+  <p class="hint mt-1">In Automatic mode, DocuSense tries providers in this order until one succeeds. Set PRIMARY_AI_PROVIDER in your environment to change the starting provider.</p>
+</div>
+
+<div class="grid grid-cards">
+  {% for p in providers %}
+  <div class="card" id="provider-card-{{ p.provider }}">
+    <div class="flex-between">
+      <h3 style="margin:0;">{{ p.label }}</h3>
+      <span class="badge {{ 'badge-success' if p.configured else 'badge-danger' }}">{{ 'Configured' if p.configured else 'Not Configured' }}</span>
+    </div>
+    <p class="muted mono" style="font-size:.78rem;">Model: {{ p.model }}</p>
+    <div id="test-result-{{ p.provider }}" class="mt-1"></div>
+    <button class="btn btn-block mt-1" onclick="testProvider('{{ p.provider }}')">Test {{ p.label }}</button>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="panel">
+  <button class="btn btn-primary" onclick="testAll()">🔄 Test All Providers</button>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+function showResult(provider, r) {
+  const el = document.getElementById(`test-result-${provider}`);
+  if (!el) return;
+  if (!r.configured) { el.innerHTML = `<p class="hint">Not configured - add an API key in your environment.</p>`; return; }
+  if (r.success) { el.innerHTML = `<p style="color:var(--success);">✅ Connected (${r.latency_ms ?? '?'} ms)</p>`; }
+  else { el.innerHTML = `<p style="color:var(--danger);">❌ ${escapeHtml(r.message)}</p>`; }
+}
+
+async function testProvider(name) {
+  const el = document.getElementById(`test-result-${name}`);
+  el.innerHTML = `<span class="spinner"></span> Testing...`;
+  try {
+    const r = await api(`/api/ai/test/${name}`, { method: "POST" });
+    showResult(name, r);
+  } catch (err) { toast(err.message, "error"); }
+}
+
+async function testAll() {
+  toast("Testing all providers...", "info");
+  try {
+    const r = await api(`/api/ai/test/all`, { method: "POST" });
+    r.results.forEach(res => showResult(res.provider, res));
+    toast("Provider tests complete.", "success");
+  } catch (err) { toast(err.message, "error"); }
+}
+</script>
+{% endblock %}

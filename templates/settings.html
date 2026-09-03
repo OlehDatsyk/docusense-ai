@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block page_title %}Settings{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <h3>Application Settings</h3>
+  <p class="muted">These values are configured via environment variables (see <code>.env</code>) and are read-only here. No secrets are ever displayed.</p>
+  <div class="table-wrap">
+    <table class="data-table">
+      <tbody>
+        <tr><td>Environment</td><td>{{ settings.ENV }}</td></tr>
+        <tr><td>Max upload size</td><td>{{ settings.MAX_UPLOAD_MB }} MB</td></tr>
+        <tr><td>OCR enabled</td><td>{{ 'Yes' if settings.OCR_ENABLED else 'No' }}</td></tr>
+        <tr><td>OCR status</td><td>{{ settings.OCR_STATUS }}</td></tr>
+        <tr><td>Primary AI provider</td><td>{{ settings.PRIMARY_AI_PROVIDER|capitalize }}</td></tr>
+        <tr><td>Database</td><td class="mono">{{ settings.DATABASE_URL }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <h3>AI Provider Configuration</h3>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Provider</th><th>Model</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for p in providers %}
+        <tr><td>{{ p.label }}</td><td class="mono">{{ p.model }}</td>
+        <td><span class="badge {{ 'badge-success' if p.configured else 'badge-danger' }}">{{ 'Configured' if p.configured else 'Not configured' }}</span></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="hint mt-1">To configure a provider, set its API key in your <code>.env</code> file (local) or in your Render service's Environment settings (production), then restart the app. See <code>.env.example</code> for the full list of variables.</p>
+</div>
+
+<div class="panel">
+  <h3>Theme</h3>
+  <p class="muted">Light / dark mode is controlled by the toggle in the top-right corner and is remembered per browser.</p>
+</div>
+
+{% endblock %}

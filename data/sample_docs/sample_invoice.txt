@@ -1,0 +1,25 @@
+Northwind Trading Ltd
+INVOICE
+
+Invoice Number: INV-2026-0142
+Invoice Date: 03/08/2026
+Due Date: 17/08/2026
+
+Supplier: Northwind Trading Ltd
+Customer: Bill To: Fictional Retail Group
+
+Description                Qty     Unit Price     Line Total
+Office chairs (ergonomic)   12       £145.00        £1,740.00
+Standing desks               4       £310.00        £1,240.00
+Delivery & installation       1       £180.00          £180.00
+
+Subtotal: £3,160.00
+Tax: £632.00
+Total Due: £3,792.00
+Currency: GBP
+
+Payment Terms: Net 14 days. Please quote the invoice number as payment reference.
+Contact: accounts@northwindtrading-demo.example
+Phone: +44 20 7946 0958
+
+This is a fictional sample document created for demonstration purposes only.

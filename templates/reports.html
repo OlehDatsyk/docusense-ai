@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block page_title %}Reports{% endblock %}
+{% block content %}
+
+<div class="panel">
+  <h3>Document Reports</h3>
+  <p class="muted">Generate a professional report for any processed document - includes document type, summary, fields, entities, tables, risks, action items and AI provider used.</p>
+</div>
+
+<div class="table-wrap">
+  <table class="data-table">
+    <thead><tr><th>Filename</th><th>Type</th><th>Status</th><th>Provider</th><th style="text-align:right;">Export</th></tr></thead>
+    <tbody>
+      {% for d in documents %}
+      <tr>
+        <td>{{ d.original_filename }}</td>
+        <td>{{ d.document_type_label }}</td>
+        <td><span class="badge badge-{{ 'success' if d.status=='completed' else 'info' }}">{{ d.status }}</span></td>
+        <td>{{ d.ai_provider_used or '-' }}</td>
+        <td style="text-align:right;">
+          <a class="btn btn-sm" href="/api/documents/{{ d.id }}/export/markdown">Markdown Report</a>
+          <a class="btn btn-sm" href="/api/documents/{{ d.id }}/export/json">JSON</a>
+          <a class="btn btn-sm" href="/api/documents/{{ d.id }}/export/csv">CSV</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if not documents %}
+<div class="empty-state"><div class="empty-icon">📑</div>No processed documents yet.</div>
+{% endif %}
+
+<div class="panel mt-2">
+  <h3>Comparison Reports</h3>
+  <p class="muted">Comparison results are generated on the <a href="/compare">Compare</a> page. Each comparison summary can be copied or screenshotted directly from there.</p>
+</div>
+
+{% endblock %}

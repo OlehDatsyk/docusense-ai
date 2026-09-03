@@ -1,0 +1,18 @@
+Merchant: Cornerstone Coffee & Books (Demo)
+123 Fictional High Street, Sampleton
+
+Transaction Date: 12/08/2026
+Till: 03      Cashier: J. Rivera
+
+1 x Flat White                    £3.20
+1 x Almond Croissant               £2.80
+1 x Notebook (A5, dotted)          £6.50
+
+Subtotal: £12.50
+Tax: £1.25
+Total: £13.75
+Amount Paid (Card): £13.75
+Change Due: £0.00
+
+Thank you for your purchase!
+This is a fictional sample document created for demonstration purposes only.

@@ -1,0 +1,35 @@
+# Render Blueprint for DocuSense AI
+# Deploy as a Web Service (NOT a Static Site).
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: docusense-ai
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: ENV
+        value: production
+      - key: PRIMARY_AI_PROVIDER
+        value: openai
+      - key: MAX_UPLOAD_MB
+        value: "10"
+      - key: UPLOAD_DIR
+        value: data/uploads
+      - key: OCR_ENABLED
+        value: "true"
+      # Set these in the Render dashboard (Environment tab) - never commit
+      # real keys to this file or to git:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      # Optional: point at a managed PostgreSQL instance instead of the
+      # default local SQLite file (whose persistence on Render's
+      # filesystem is not guaranteed across deploys/restarts).
+      - key: DATABASE_URL
+        sync: false

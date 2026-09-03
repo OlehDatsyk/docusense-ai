@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block page_title %}Upload Document{% endblock %}
+{% block content %}
+
+<div class="grid" style="grid-template-columns: 1.4fr 1fr;">
+  <div class="panel">
+    <h3>Upload a document</h3>
+    <p class="muted">Supported formats: {{ allowed_extensions | join(', ') }}. Maximum size: {{ max_upload_mb }} MB.</p>
+
+    <div class="dropzone" id="dropzone">
+      <div class="dz-icon">📄</div>
+      <div><strong>Click to browse</strong> or drag a file here</div>
+      <div class="muted mt-1" id="dz-filename">No file selected</div>
+      <input type="file" id="file-input" accept="{{ allowed_extensions | join(',') }}">
+    </div>
+
+    <div class="form-row mt-2">
+      <label for="provider-select">AI Provider</label>
+      <select id="provider-select">
+        <option value="automatic">Automatic (recommended - fallback enabled)</option>
+        {% for p in providers %}
+        <option value="{{ p.provider }}">{{ p.label }}{{ '' if p.configured else ' (not configured)' }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <button class="btn btn-primary btn-block" id="upload-btn" onclick="doUpload()">Upload &amp; Process</button>
+
+    <div id="progress-area" class="mt-2" style="display:none;">
+      <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:10%;"></div></div>
+      <div class="status-steps" id="status-steps">
+        <div class="status-step" data-stage="uploaded"><span class="dot"></span> Uploading...</div>
+        <div class="status-step" data-stage="extracting"><span class="dot"></span> Extracting text...</div>
+        <div class="status-step" data-stage="ocr"><span class="dot"></span> Running OCR (if needed)...</div>
+        <div class="status-step" data-stage="analyzing"><span class="dot"></span> Classifying &amp; extracting fields...</div>
+        <div class="status-step" data-stage="completed"><span class="dot"></span> Completed</div>
+      </div>
+      <p class="muted mt-1" id="progress-message"></p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>System status</h3>
+    <div class="section-title">OCR Engine</div>
+    <p>{{ ocr_status }}</p>
+    <div class="section-title">AI Providers</div>
+    <div class="pill-list">
+      {% for p in providers %}
+      <span class="pill" style="{{ '' if p.configured else 'opacity:.5;' }}">{{ p.label }}: {{ 'Configured' if p.configured else 'Not configured' }}</span>
+      {% endfor %}
+    </div>
+    <p class="hint mt-1">Documents always get deterministic extraction, classification and entity detection even without any AI provider configured. AI adds summaries, risk analysis and Q&amp;A.</p>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+const dropzone = document.getElementById("dropzone");
+const fileInput = document.getElementById("file-input");
+let selectedFile = null;
+
+dropzone.addEventListener("click", () => fileInput.click());
+dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+dropzone.addEventListener("drop", (e) => {
+  e.preventDefault(); dropzone.classList.remove("dragover");
+  if (e.dataTransfer.files.length) { selectedFile = e.dataTransfer.files[0]; updateFilename(); }
+});
+fileInput.addEventListener("change", () => { selectedFile = fileInput.files[0]; updateFilename(); });
+
+function updateFilename() {
+  document.getElementById("dz-filename").textContent = selectedFile ? `${selectedFile.name} (${formatBytes(selectedFile.size)})` : "No file selected";
+}
+
+async function doUpload() {
+  if (!selectedFile) { toast("Please choose a file first.", "error"); return; }
+  const btn = document.getElementById("upload-btn");
+  btn.disabled = true; btn.textContent = "Uploading...";
+
+  const form = new FormData();
+  form.append("file", selectedFile);
+  form.append("provider", document.getElementById("provider-select").value);
+
+  try {
+    const resp = await fetch("/api/documents/upload", { method: "POST", body: form });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || "Upload failed.");
+    toast("Upload accepted - processing...", "success");
+    document.getElementById("progress-area").style.display = "block";
+    pollStatus(data.id);
+  } catch (err) {
+    toast(err.message, "error");
+    btn.disabled = false; btn.textContent = "Upload & Process";
+  }
+}
+
+const stageOrder = ["uploaded", "extracting", "ocr", "analyzing", "completed"];
+function setStage(stage) {
+  const idx = stageOrder.indexOf(stage);
+  document.querySelectorAll(".status-step").forEach((el) => {
+    const elIdx = stageOrder.indexOf(el.dataset.stage);
+    el.classList.remove("done", "active");
+    if (elIdx < idx || stage === "completed") el.classList.add("done");
+    else if (elIdx === idx) el.classList.add("active");
+  });
+  const pct = stage === "failed" ? 100 : Math.round(((idx + 1) / stageOrder.length) * 100);
+  document.getElementById("progress-fill").style.width = `${pct}%`;
+}
+
+async function pollStatus(id) {
+  try {
+    const s = await api(`/api/documents/${id}/status`);
+    setStage(s.status);
+    document.getElementById("progress-message").textContent = s.status_message || "";
+    if (s.status === "completed" || s.status === "failed") {
+      if (s.status === "completed") { toast("Processing complete!", "success"); setTimeout(() => window.location = `/documents/${id}`, 900); }
+      else { toast(s.status_message || "Processing failed.", "error"); document.getElementById("upload-btn").disabled = false; document.getElementById("upload-btn").textContent = "Upload & Process"; }
+      return;
+    }
+    setTimeout(() => pollStatus(id), 1400);
+  } catch (err) {
+    toast(err.message, "error");
+  }
+}
+</script>
+{% endblock %}

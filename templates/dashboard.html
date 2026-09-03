@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block page_title %}Dashboard{% endblock %}
+{% block topbar_actions %}
+<a href="/upload" class="btn btn-primary">⬆️ Upload Document</a>
+{% endblock %}
+{% block content %}
+
+{% if not any_ai_configured %}
+<div class="panel" style="border-left:3px solid var(--warning);">
+  <strong>⚠️ No AI provider configured.</strong>
+  <span class="muted">Document extraction, classification and entity detection will still work fully offline -
+  but AI-powered summaries, risk analysis and Q&amp;A need at least one API key.
+  <a href="/providers">Configure providers -></a></span>
+</div>
+{% endif %}
+
+<div class="grid grid-cards mb-1">
+  <div class="card stat-card"><div class="stat-icon">🗂️</div><div class="stat-label">Total Documents</div><div class="stat-value">{{ stats.total }}</div></div>
+  <div class="card stat-card"><div class="stat-icon">✅</div><div class="stat-label">Processed</div><div class="stat-value">{{ stats.completed }}</div></div>
+  <div class="card stat-card"><div class="stat-icon">❌</div><div class="stat-label">Failed</div><div class="stat-value">{{ stats.failed }}</div></div>
+  <div class="card stat-card"><div class="stat-icon">🧾</div><div class="stat-label">Invoices</div><div class="stat-value">{{ stats.invoices }}</div></div>
+  <div class="card stat-card"><div class="stat-icon">📜</div><div class="stat-label">Contracts</div><div class="stat-value">{{ stats.contracts }}</div></div>
+  <div class="card stat-card"><div class="stat-icon">👤</div><div class="stat-label">CVs</div><div class="stat-value">{{ stats.cvs }}</div></div>
+  <div class="card stat-card"><div class="stat-icon">📑</div><div class="stat-label">Reports</div><div class="stat-value">{{ stats.reports }}</div></div>
+  <div class="card stat-card"><div class="stat-icon">🔍</div><div class="stat-label">OCR Documents</div><div class="stat-value">{{ stats.ocr_docs }}</div></div>
+  <div class="card stat-card"><div class="stat-icon">🤖</div><div class="stat-label">AI Analyses</div><div class="stat-value">{{ stats.ai_analyses }}</div></div>
+</div>
+
+<div class="grid" style="grid-template-columns: 1.3fr 1fr;">
+  <div class="panel">
+    <div class="panel-header"><h3>Documents Processed Over Time</h3></div>
+    <div id="chart-over-time"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-header"><h3>Extraction Success Rate</h3></div>
+    <div style="text-align:center;padding:1rem 0;">
+      <div style="font-size:2.4rem;font-weight:800;color:var(--accent);">{{ stats.success_rate }}%</div>
+      <div class="progress-track mt-1"><div class="progress-fill" style="width:{{ stats.success_rate }}%;"></div></div>
+      <p class="muted mt-1">{{ stats.completed }} of {{ stats.total }} documents fully processed</p>
+    </div>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns: 1fr 1fr;">
+  <div class="panel">
+    <div class="panel-header"><h3>Documents by Type</h3></div>
+    <div id="chart-by-type"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-header"><h3>AI Provider Usage</h3></div>
+    <div id="chart-provider-usage"></div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <h3>Recent Documents</h3>
+    <a href="/documents" class="btn btn-sm">View all</a>
+  </div>
+  {% if recent_documents %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Filename</th><th>Type</th><th>Status</th><th>Provider</th><th>Pages</th><th>Uploaded</th></tr></thead>
+      <tbody>
+        {% for d in recent_documents %}
+        <tr onclick="window.location='/documents/{{ d.id }}'" style="cursor:pointer;">
+          <td>{{ d.original_filename }}</td>
+          <td>{{ d.document_type_label }}</td>
+          <td><span class="badge badge-{{ 'success' if d.status=='completed' else ('danger' if d.status=='failed' else 'info') }}">{{ d.status }}</span></td>
+          <td>{{ d.ai_provider_used or '-' }}</td>
+          <td>{{ d.page_count }}</td>
+          <td>{{ d.created_at[:10] if d.created_at else '' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><div class="empty-icon">🗂️</div>No documents yet. <a href="/upload">Upload your first document -></a></div>
+  {% endif %}
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', path='js/charts.js') }}"></script>
+<script>
+  renderBarChart("chart-by-type", {{ type_counts | tojson }});
+  renderBarChart("chart-provider-usage", {{ provider_counts | tojson }}, {color: "#8f6bff"});
+  renderLineChart("chart-over-time", {{ over_time | tojson }});
+</script>
+{% endblock %}
